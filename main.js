@@ -3418,7 +3418,7 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     new import_obsidian3.Setting(containerEl).setName("\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0437\u0430 \u0441\u0435\u0441\u0441\u0438\u044E").setDesc(
-      "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435 \u043D\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F: \u0432\u043C\u0435\u0441\u0442\u043E \u043D\u0438\u0445 \u043F\u043B\u0430\u0433\u0438\u043D \u0441\u0440\u0430\u0437\u0443 \u0434\u0430\u0451\u0442 \u0434\u0440\u0443\u0433\u0438\u0435, \u043F\u043E\u043A\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u043D\u0443\u0436\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u0430\u0436\u0434\u044B\u0439 \u0440\u0430\u0437 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439: \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435."
+      "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435 \u043D\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F: \u0432\u043C\u0435\u0441\u0442\u043E \u043D\u0438\u0445 \u043F\u043B\u0430\u0433\u0438\u043D \u0441\u0440\u0430\u0437\u0443 \u0434\u0430\u0451\u0442 \u0434\u0440\u0443\u0433\u0438\u0435, \u043F\u043E\u043A\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u043D\u0443\u0436\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0441\u043B\u043E\u0432 \u0438 \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u044B\u0445 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439 (\u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435), \u0430 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u043E\u0434\u043D\u043E\u0433\u043E \u0441\u043B\u043E\u0432\u0430 \u0438\u0434\u0443\u0442 \u043F\u043E\u0434\u0440\u044F\u0434 \u0441\u043B\u0435\u0432\u0430 \u043D\u0430\u043F\u0440\u0430\u0432\u043E."
     ).addSlider(
       (slider) => slider.setLimits(0, 100, 1).setValue(this.plugin.settings.sessionSize).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.sessionSize = value;
@@ -3659,11 +3659,14 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
   // ——— очередь тренировки ———
   /**
    * Возвращает весь пул иероглифов для сессии в случайном порядке
-   * (перемешивание Фишера—Йетса): новые и пропущенные идут первыми,
+   * (перемешивание Фишера—Йетса): новые и пропущенные группы идут первыми,
    * но вразнобой; повторение — следом, тоже вразнобой.
-   * Сколько именно нужно написать за сессию, определяет getSessionGoal.
+   *
+   * Иероглифы одного слова тренируются подряд слева направо
+   * («高兴» → сначала 高, потом 兴; «老师» → сначала 老, потом 师).
    */
   buildQueue(chars, random = Math.random) {
+    var _a;
     const shuffle = (items) => {
       for (let i = items.length - 1; i > 0; i -= 1) {
         const j = Math.min(i, Math.floor(random() * (i + 1)));
@@ -3671,15 +3674,70 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
       }
       return items;
     };
-    const fresh = chars.filter((entry) => {
-      const state = this.progress[entry.char];
+    const entryByChar = new Map(chars.map((entry) => [entry.char, entry]));
+    const sourceIndex = new Map(chars.map((entry, index) => [entry.char, index]));
+    const wordKey = (word) => `${word.word}\0${word.pinyin}\0${word.translation}\0${word.sourcePath}\0${word.line}`;
+    const uniqueWords = /* @__PURE__ */ new Map();
+    for (const entry of chars) {
+      for (const word of entry.words) {
+        const key = wordKey(word);
+        if (!uniqueWords.has(key)) uniqueWords.set(key, word);
+      }
+    }
+    const wordOrder = new Map([...uniqueWords.keys()].map((key, index) => [key, index]));
+    const candidates = [...uniqueWords.entries()].map(([key, word]) => ({ key, word, chars: uniqueChars(word.word) })).filter((item) => item.chars.length >= 2).sort(
+      (left, right) => {
+        var _a2, _b;
+        return right.chars.length - left.chars.length || ((_a2 = wordOrder.get(left.key)) != null ? _a2 : 0) - ((_b = wordOrder.get(right.key)) != null ? _b : 0);
+      }
+    );
+    const assigned = /* @__PURE__ */ new Set();
+    const groups = [];
+    for (const candidate of candidates) {
+      const unassigned = candidate.chars.filter(
+        (ch) => !assigned.has(ch) && entryByChar.has(ch)
+      );
+      if (unassigned.length < 2) continue;
+      for (const ch of unassigned) assigned.add(ch);
+      groups.push({
+        word: candidate.word,
+        chars: unassigned,
+        order: Math.min(...unassigned.map((ch) => {
+          var _a2;
+          return (_a2 = sourceIndex.get(ch)) != null ? _a2 : 0;
+        }))
+      });
+    }
+    for (const entry of chars) {
+      if (assigned.has(entry.char)) continue;
+      groups.push({
+        word: entry.words[0],
+        chars: [entry.char],
+        order: (_a = sourceIndex.get(entry.char)) != null ? _a : 0
+      });
+    }
+    groups.sort((left, right) => left.order - right.order);
+    const findWord = (entry, target) => {
+      const targetKey = wordKey(target);
+      return entry.words.find((word) => word === target || wordKey(word) === targetKey);
+    };
+    const toEntries = (group) => group.chars.map((ch) => {
+      const entry = entryByChar.get(ch);
+      const chosen = findWord(entry, group.word);
+      if (!chosen) return entry;
+      const words = entry.words[0] === chosen ? entry.words : [chosen, ...entry.words.filter((word) => word !== chosen)];
+      return { char: ch, words };
+    });
+    const isFreshGroup = (group) => group.chars.some((ch) => {
+      const state = this.progress[ch];
       return !state || state.completed === 0;
     });
-    const review = chars.filter((entry) => {
-      const state = this.progress[entry.char];
-      return Boolean(state && state.completed > 0);
-    });
-    return [...shuffle(fresh), ...shuffle(review)];
+    const freshGroups = groups.filter(isFreshGroup);
+    const reviewGroups = groups.filter((group) => !isFreshGroup(group));
+    const queue = [];
+    for (const group of shuffle(freshGroups)) queue.push(...toEntries(group));
+    for (const group of shuffle(reviewGroups)) queue.push(...toEntries(group));
+    return queue;
   }
   /**
    * Цель сессии — сколько иероглифов нужно написать за запуск.
