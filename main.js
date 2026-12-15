@@ -2804,6 +2804,9 @@ function getInitialFeedback(settings) {
 // src/ui.ts
 var BLANK = "\uFF3F";
 var SVG_NS = "http://www.w3.org/2000/svg";
+var SKIP_ANIMATION_SPEED = 4;
+var SKIP_ANIMATION_DELAY = 50;
+var SKIP_ANIMATION_FADE = 100;
 function blankChar(text, char) {
   return text.split(char).join(BLANK);
 }
@@ -3316,13 +3319,52 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.startQuiz(ctx);
   }
   skipCurrent(ctx) {
-    var _a;
-    if (this.closed || this.completed || ctx.renderId !== this.renderId) return;
-    (_a = this.writer) == null ? void 0 : _a.cancelQuiz();
+    if (this.closed || this.completed || this.busy || ctx.renderId !== this.renderId) return;
+    const writer = this.writer;
     this.skipped += 1;
     this.queue.push(ctx.entry);
     void this.plugin.recordSkipped(ctx.entry.char);
-    this.renderNext();
+    if (!writer) {
+      this.renderNext();
+      return;
+    }
+    this.busy = true;
+    const { feedbackEl, actionsEl } = ctx.refs;
+    feedbackEl.removeClass("is-error", "is-success");
+    feedbackEl.setText("\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E, \u043A\u0430\u043A \u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u2026");
+    actionsEl.querySelectorAll("button").forEach((button) => {
+      button.disabled = true;
+    });
+    const writerOptions = writer._options;
+    const previous = writerOptions ? {
+      speed: writerOptions.strokeAnimationSpeed,
+      delay: writerOptions.delayBetweenStrokes,
+      fade: writerOptions.strokeFadeDuration
+    } : null;
+    if (writerOptions) {
+      writerOptions.strokeAnimationSpeed = SKIP_ANIMATION_SPEED;
+      writerOptions.delayBetweenStrokes = SKIP_ANIMATION_DELAY;
+      writerOptions.strokeFadeDuration = SKIP_ANIMATION_FADE;
+    }
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (writerOptions && previous) {
+        writerOptions.strokeAnimationSpeed = previous.speed;
+        writerOptions.delayBetweenStrokes = previous.delay;
+        writerOptions.strokeFadeDuration = previous.fade;
+      }
+      if (this.closed || ctx.renderId !== this.renderId) return;
+      this.busy = false;
+      this.renderNext();
+    };
+    void writer.animateCharacter({
+      onComplete: () => finish()
+    }).catch((error) => {
+      console.warn("Obsidianzi: \u043D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u043F\u0440\u0438 \u043F\u0440\u043E\u043F\u0443\u0441\u043A\u0435", error);
+      finish();
+    });
   }
   renderLoadError(ctx) {
     const { writerWrapEl, feedbackEl, actionsEl } = ctx.refs;
