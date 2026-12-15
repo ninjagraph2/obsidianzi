@@ -348,7 +348,7 @@ function normalizeSettings(partial) {
   const size = Number(raw.sessionSize);
   const sessionSize = Number.isFinite(size) ? Math.max(0, Math.min(200, Math.round(size))) : DEFAULT_SETTINGS.sessionSize;
   const hint = Number(raw.hintAfterMisses);
-  const hintAfterMisses = Number.isFinite(hint) ? Math.max(0, Math.min(5, Math.round(hint))) : DEFAULT_SETTINGS.hintAfterMisses;
+  const hintAfterMisses = Number.isFinite(hint) ? Math.max(0, Math.min(15, Math.round(hint))) : DEFAULT_SETTINGS.hintAfterMisses;
   const scratchHint = Number(raw.scratchHintAfterMisses);
   const scratchHintAfterMisses = Number.isFinite(scratchHint) ? Math.max(0, Math.min(15, Math.round(scratchHint))) : DEFAULT_SETTINGS.scratchHintAfterMisses;
   const practiceMode = raw.practiceMode === "scratch" ? "scratch" : "guided";
@@ -2616,6 +2616,173 @@ HanziWriter._loadingManager = null;
 HanziWriter._loadingOptions = null;
 var index_esm_default = HanziWriter;
 
+// src/pinyin.ts
+var CJK_CHAR_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+var PINYIN_LETTER_RE = /[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/;
+var PINYIN_SYLLABLES = new Set(
+  "a ai an ang ao ba bai ban bang bao bei ben beng bi bian biao bie bin bing bo bu ca cai can cang cao ce cen ceng cha chai chan chang chao che chen cheng chi chong chou chu chua chuai chuan chuang chui chun chuo ci cong cou cu cuan cui cun cuo da dai dan dang dao de dei den deng di dia dian diao die ding diu dong dou du duan dui dun duo e ei en eng er fa fan fang fei fen feng fo fou fu ga gai gan gang gao ge gei gen geng gong gou gu gua guai guan guang gui gun guo ha hai han hang hao he hei hen heng hong hou hu hua huai huan huang hui hun huo ji jia jian jiang jiao jie jin jing jiong jiu ju juan jue jun ka kai kan kang kao ke ken keng kong kou ku kua kuai kuan kuang kui kun kuo la lai lan lang lao le lei leng li lia lian liang liao lie lin ling liu lo long lou lu luan lue lun luo ma mai man mang mao me mei men meng mi mian miao mie min ming miu mo mou mu na nai nan nang nao ne nei nen neng ni nian niang niao nie nin ning niu nong nou nu nuan nue nun nuo o ou pa pai pan pang pao pei pen peng pi pian piao pie pin ping po pou pu qi qia qian qiang qiao qie qin qing qiong qiu qu quan que qun ran rang rao re ren reng ri rong rou ru rua ruan rui run ruo sa sai san sang sao se sen seng sha shai shan shang shao she shei shen sheng shi shou shu shua shuai shuan shuang shui shun shuo si song sou su suan sui sun suo ta tai tan tang tao te teng ti tian tiao tie ting tong tou tu tuan tui tun tuo wa wai wan wang wei wen weng wo wu xi xia xian xiang xiao xie xin xing xiong xiu xu xuan xue xun ya yan yang yao ye yi yin ying yo yong you yu yuan yue yun za zai zan zang zao ze zei zen zeng zha zhai zhan zhang zhao zhe zhei zhen zheng zhi zhong zhou zhu zhua zhuai zhuan zhuang zhui zhun zhuo zi zong zou zu zuan zui zun zuo".split(/\s+/)
+);
+function isPinyinLetter(ch) {
+  return PINYIN_LETTER_RE.test(ch);
+}
+function normalizeLetter(ch) {
+  const base = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (base === "v" || base === "\xFC") return "u";
+  return /^[a-z]$/.test(base) ? base : null;
+}
+function normalizeToken(token) {
+  let result = "";
+  for (const ch of token) {
+    const letter = normalizeLetter(ch);
+    if (!letter) return null;
+    result += letter;
+  }
+  return result;
+}
+function segmentToken(token) {
+  const norm = normalizeToken(token);
+  if (!norm) return null;
+  const memo = /* @__PURE__ */ new Map();
+  const solve = (pos) => {
+    const cached = memo.get(pos);
+    if (cached) return cached;
+    const result2 = /* @__PURE__ */ new Map();
+    if (pos === norm.length) {
+      result2.set(0, []);
+      memo.set(pos, result2);
+      return result2;
+    }
+    for (let len = 1; len <= Math.min(6, norm.length - pos); len += 1) {
+      const piece = norm.slice(pos, pos + len);
+      if (!PINYIN_SYLLABLES.has(piece)) continue;
+      const rest = solve(pos + len);
+      for (const [count2, spans] of rest) {
+        const total = count2 + 1;
+        if (!result2.has(total)) {
+          result2.set(total, [{ start: pos, end: pos + len }, ...spans]);
+        }
+      }
+    }
+    memo.set(pos, result2);
+    return result2;
+  };
+  const result = solve(0);
+  return result.size > 0 ? result : null;
+}
+function scanTokens(pinyin) {
+  const tokens = [];
+  let i = 0;
+  while (i < pinyin.length) {
+    if (isPinyinLetter(pinyin[i])) {
+      let j = i + 1;
+      while (j < pinyin.length && isPinyinLetter(pinyin[j])) j += 1;
+      tokens.push({ start: i, end: j, text: pinyin.slice(i, j) });
+      i = j;
+    } else {
+      i += 1;
+    }
+  }
+  return tokens;
+}
+function planTokens(tokens, erhua) {
+  const plans = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const isLast = index === tokens.length - 1;
+    if (erhua && isLast && /[rR]$/.test(token.text)) {
+      const shortened = token.text.slice(0, -1);
+      const options2 = shortened ? segmentToken(shortened) : null;
+      if (!options2) return null;
+      plans.push({ options: options2, offset: token.start, extend: 1 });
+      continue;
+    }
+    const options = segmentToken(token.text);
+    if (!options) return null;
+    plans.push({ options, offset: token.start, extend: 0 });
+  }
+  return plans;
+}
+function chooseTokenSyllables(plans, expected) {
+  const memo = /* @__PURE__ */ new Map();
+  const solve = (index, remaining) => {
+    var _a;
+    if (index === plans.length) return remaining === 0 ? [] : null;
+    const key = `${index}:${remaining}`;
+    if (memo.has(key)) return (_a = memo.get(key)) != null ? _a : null;
+    const plan = plans[index];
+    const counts = [...plan.options.keys()].sort((a, b) => a - b);
+    for (const count2 of counts) {
+      if (count2 > remaining) continue;
+      const rest = solve(index + 1, remaining - count2);
+      if (!rest) continue;
+      const spans = plan.options.get(count2).map((span) => ({
+        start: plan.offset + span.start,
+        end: plan.offset + span.end
+      }));
+      if (plan.extend > 0 && spans.length > 0) {
+        spans[spans.length - 1].end += plan.extend;
+      }
+      const result = [...spans, ...rest];
+      memo.set(key, result);
+      return result;
+    }
+    memo.set(key, null);
+    return null;
+  };
+  return solve(0, expected);
+}
+function buildParts(pinyin, spans, hitFlags) {
+  const parts = [];
+  let pos = 0;
+  spans.forEach((span, index) => {
+    if (span.start > pos) {
+      parts.push({ text: pinyin.slice(pos, span.start), hit: false });
+    }
+    parts.push({ text: pinyin.slice(span.start, span.end), hit: Boolean(hitFlags[index]) });
+    pos = span.end;
+  });
+  if (pos < pinyin.length) {
+    parts.push({ text: pinyin.slice(pos), hit: false });
+  }
+  return parts;
+}
+function splitPinyinForChar(pinyin, word, targetChar) {
+  if (!pinyin) return [];
+  const wordChars = [...word].filter((ch) => CJK_CHAR_RE.test(ch));
+  const charCount = wordChars.length;
+  if (charCount === 0) return [{ text: pinyin, hit: false }];
+  if (charCount === 1) return [{ text: pinyin, hit: true }];
+  const tokens = scanTokens(pinyin);
+  if (tokens.length === 0) return [{ text: pinyin, hit: false }];
+  const hitByCharIndex = (index) => wordChars[index] === targetChar;
+  let spans = (() => {
+    const plans = planTokens(tokens, false);
+    return plans ? chooseTokenSyllables(plans, charCount) : null;
+  })();
+  if (spans) {
+    const flags = spans.map((_span, index) => hitByCharIndex(index));
+    return buildParts(pinyin, spans, flags);
+  }
+  if (wordChars[charCount - 1] === "\u513F" && charCount >= 2) {
+    const plans = planTokens(tokens, true);
+    spans = plans ? chooseTokenSyllables(plans, charCount - 1) : null;
+    if (spans) {
+      const syllableCount = spans.length;
+      const flags = spans.map((_span, index) => {
+        if (index < syllableCount - 1) return hitByCharIndex(index);
+        return hitByCharIndex(charCount - 2) || hitByCharIndex(charCount - 1);
+      });
+      return buildParts(pinyin, spans, flags);
+    }
+  }
+  if (tokens.length === charCount) {
+    const fallbackSpans = tokens.map((token) => ({ start: token.start, end: token.end }));
+    const flags = tokens.map((_token, index) => hitByCharIndex(index));
+    return buildParts(pinyin, fallbackSpans, flags);
+  }
+  return [{ text: pinyin, hit: false }];
+}
+
 // src/practice.ts
 function isScratchMode(settings) {
   return settings.practiceMode === "scratch";
@@ -2662,6 +2829,22 @@ function renderHighlighted(el, text, char) {
       el.createSpan({ cls: "obsidianzi-hit", text: char });
     }
   });
+}
+function renderPinyin(el, pinyin, word, char) {
+  el.empty();
+  if (!pinyin) return;
+  const parts = splitPinyinForChar(pinyin, word, char);
+  if (!parts.some((part) => part.hit)) {
+    el.appendText(pinyin);
+    return;
+  }
+  for (const part of parts) {
+    if (part.hit) {
+      el.createSpan({ cls: "obsidianzi-pinyin-hit", text: part.text });
+    } else {
+      el.appendText(part.text);
+    }
+  }
 }
 function createPracticeGrid(size, padding) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -2979,7 +3162,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
       patternEl.empty();
       patternEl.style.display = "none";
     }
-    pinyinEl.setText(primary.pinyin);
+    renderPinyin(pinyinEl, primary.pinyin, primary.word, entry.char);
     pinyinEl.style.display = visibility.pinyin ? "" : "none";
     translationEl.setText(primary.translation);
     translationEl.style.display = visibility.translation ? "" : "none";
@@ -3271,10 +3454,10 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     outlineSetting.settingEl.style.display = scratch ? "none" : "";
-    new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A").setDesc(
-      scratch ? "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438 \u0442\u043E\u0442 \u0436\u0435 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0435\u0433\u043E. 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C." : "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445. 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C."
+    new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 N \u043E\u0448\u0438\u0431\u043E\u043A").setDesc(
+      scratch ? "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438 \u0442\u043E\u0442 \u0436\u0435 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0435\u0433\u043E (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C." : "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445 (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C."
     ).addSlider(
-      (slider) => slider.setLimits(0, scratch ? 15 : 5, 1).setValue(
+      (slider) => slider.setLimits(0, 15, 1).setValue(
         scratch ? this.plugin.settings.scratchHintAfterMisses : this.plugin.settings.hintAfterMisses
       ).setDynamicTooltip().onChange(async (value) => {
         if (scratch) {
