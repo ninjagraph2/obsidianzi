@@ -171,6 +171,20 @@
   min-height: 210px;
 }
 
+.obsidianzi-board {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.obsidianzi-board .obsidianzi-writer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
 .obsidianzi-writer {
   display: flex;
   align-items: center;
@@ -185,6 +199,37 @@
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* ——— Клеточка для письма по памяти ——— */
+
+.obsidianzi-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.obsidianzi-grid-border {
+  fill: var(--background-primary);
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+}
+
+.obsidianzi-grid-line {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.obsidianzi-grid-diag {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+  opacity: 0.7;
 }
 
 .obsidianzi-loading {
