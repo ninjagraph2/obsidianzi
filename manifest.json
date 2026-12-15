@@ -1,0 +1,10 @@
+{
+  "id": "obsidianzi",
+  "name": "Obsidianzi",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.0",
+  "description": "Тренажёр письма по китайским иероглифам: порядок штрихов и проверка написания (Hanzi Writer).",
+  "author": "stepa",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

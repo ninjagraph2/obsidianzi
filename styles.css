@@ -1,0 +1,323 @@
+/* ——— Общие размеры модалок ——— */
+
+.modal.obsidianzi-modal {
+  width: min(760px, 92vw);
+  max-width: 92vw;
+}
+
+.obsidianzi-content {
+  padding-top: 4px;
+}
+
+/* ——— Сессия письма ——— */
+
+.obsidianzi-practice {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 420px;
+}
+
+.obsidianzi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.obsidianzi-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.obsidianzi-remaining,
+.obsidianzi-counter {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.obsidianzi-counter {
+  color: var(--text-faint);
+}
+
+.obsidianzi-source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.obsidianzi-source svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.obsidianzi-source:hover {
+  color: var(--text-normal);
+  border-color: var(--background-modifier-border);
+  background: var(--background-modifier-hover);
+}
+
+.obsidianzi-progress {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--background-modifier-border);
+}
+
+.obsidianzi-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--interactive-accent);
+  transition: width 180ms ease;
+}
+
+.obsidianzi-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 26px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* ——— Подсказка перед письмом ——— */
+
+.obsidianzi-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.obsidianzi-front-label {
+  margin-bottom: 2px;
+  font-size: var(--font-ui-smaller);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.obsidianzi-word-pattern {
+  font-size: 2.1em;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--text-normal);
+}
+
+.obsidianzi-pinyin {
+  font-size: 1.35em;
+  line-height: 1.4;
+  color: var(--text-accent);
+  letter-spacing: 0.02em;
+}
+
+.obsidianzi-translation {
+  font-size: 1.15em;
+  line-height: 1.45;
+  color: var(--text-normal);
+}
+
+.obsidianzi-example {
+  margin-top: 4px;
+  max-width: 56ch;
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.obsidianzi-words {
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.obsidianzi-hit {
+  color: var(--text-accent);
+  font-weight: 600;
+}
+
+/* ——— Поле письма ——— */
+
+.obsidianzi-writer-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 210px;
+}
+
+.obsidianzi-writer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.obsidianzi-writer svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.obsidianzi-loading {
+  font-size: var(--font-ui-small);
+  color: var(--text-faint);
+}
+
+.obsidianzi-feedback {
+  min-height: 1.3em;
+  text-align: center;
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+}
+
+.obsidianzi-feedback.is-error {
+  color: #e5534b;
+}
+
+.obsidianzi-feedback.is-success {
+  color: #3fb950;
+  font-weight: 600;
+}
+
+.obsidianzi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.obsidianzi-actions button {
+  min-width: 140px;
+  cursor: pointer;
+}
+
+.obsidianzi-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.obsidianzi-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 46ch;
+  padding: 16px 18px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-primary-alt);
+  text-align: center;
+}
+
+.obsidianzi-error-title {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.obsidianzi-error-text {
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ——— Завершение сессии ——— */
+
+.obsidianzi-done {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.obsidianzi-done-icon {
+  color: var(--interactive-accent);
+}
+
+.obsidianzi-done-icon svg {
+  width: 56px;
+  height: 56px;
+}
+
+.obsidianzi-done-title {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.obsidianzi-done-text {
+  color: var(--text-muted);
+  max-width: 46ch;
+}
+
+/* ——— Подтверждение ——— */
+
+.obsidianzi-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ——— Настройки ——— */
+
+.obsidianzi-syntax p {
+  margin: 10px 0 4px;
+  color: var(--text-muted);
+}
+
+.obsidianzi-syntax pre {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--background-primary-alt);
+  border: 1px solid var(--background-modifier-border);
+  font-size: var(--font-ui-small);
+  white-space: pre-wrap;
+}
+
+.obsidianzi-settings-summary {
+  color: var(--text-muted);
+}
+
+/* ——— Узкие экраны ——— */
+
+@media (max-width: 560px) {
+  .obsidianzi-card {
+    padding: 18px 14px;
+  }
+
+  .obsidianzi-word-pattern {
+    font-size: 1.7em;
+  }
+
+  .obsidianzi-actions button {
+    min-width: 120px;
+  }
+}
