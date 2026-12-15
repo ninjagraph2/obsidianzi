@@ -323,7 +323,8 @@ var DEFAULT_SETTINGS = {
   practiceMode: "guided",
   showOutline: true,
   hintAfterMisses: 2,
-  scratchPrompt: "pinyin-translation"
+  scratchPrompt: "pinyin-translation",
+  scratchHintAfterMisses: 5
 };
 function normalizeFolder(folder) {
   return folder.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
@@ -348,6 +349,8 @@ function normalizeSettings(partial) {
   const sessionSize = Number.isFinite(size) ? Math.max(0, Math.min(200, Math.round(size))) : DEFAULT_SETTINGS.sessionSize;
   const hint = Number(raw.hintAfterMisses);
   const hintAfterMisses = Number.isFinite(hint) ? Math.max(0, Math.min(5, Math.round(hint))) : DEFAULT_SETTINGS.hintAfterMisses;
+  const scratchHint = Number(raw.scratchHintAfterMisses);
+  const scratchHintAfterMisses = Number.isFinite(scratchHint) ? Math.max(0, Math.min(15, Math.round(scratchHint))) : DEFAULT_SETTINGS.scratchHintAfterMisses;
   const practiceMode = raw.practiceMode === "scratch" ? "scratch" : "guided";
   const scratchPrompt = raw.scratchPrompt === "pinyin-only" ? "pinyin-only" : "pinyin-translation";
   return {
@@ -356,7 +359,8 @@ function normalizeSettings(partial) {
     practiceMode,
     showOutline: raw.showOutline !== false,
     hintAfterMisses,
-    scratchPrompt
+    scratchPrompt,
+    scratchHintAfterMisses
   };
 }
 
@@ -2778,7 +2782,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.renderId = 0;
     this.plugin = plugin;
     this.queue = [...queue];
-    this.total = queue.length;
+    this.total = plugin.getSessionGoal(queue.length);
   }
   onOpen() {
     this.modalEl.addClass("obsidianzi-modal");
@@ -2800,6 +2804,10 @@ var PracticeModal = class extends import_obsidian2.Modal {
   }
   renderNext() {
     if (this.closed) return;
+    if (this.done >= this.total) {
+      this.renderFinished();
+      return;
+    }
     const next = this.queue.shift();
     if (!next) {
       this.renderFinished();
@@ -2822,14 +2830,14 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.busy = false;
     this.writer = null;
     this.contentEl.empty();
-    const remaining = this.queue.length + 1;
+    const remaining = Math.max(0, this.total - this.done);
     const primary = getPrimaryWord(entry);
     const fromScratch = isScratchMode(this.plugin.settings);
     const root = this.contentEl.createDiv({ cls: "obsidianzi-practice" });
     const header = root.createDiv({ cls: "obsidianzi-header" });
     const meta = header.createDiv({ cls: "obsidianzi-header-meta" });
-    meta.createSpan({ cls: "obsidianzi-remaining", text: `\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: ${remaining}` });
-    meta.createSpan({ cls: "obsidianzi-counter", text: `\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: ${this.done}` });
+    const remainingEl = meta.createSpan({ cls: "obsidianzi-remaining", text: `\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: ${remaining}` });
+    const counterEl = meta.createSpan({ cls: "obsidianzi-counter", text: `\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: ${this.done}` });
     if (primary.sourcePath) {
       const sourceButton = header.createEl("button", {
         cls: "obsidianzi-source",
@@ -2846,6 +2854,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const progress = root.createDiv({ cls: "obsidianzi-progress" });
     const fill = progress.createDiv({ cls: "obsidianzi-progress-fill" });
     fill.style.width = `${Math.min(100, Math.round(this.done / Math.max(1, this.total) * 100))}%`;
+    const progressFillEl = fill;
     const card = root.createDiv({ cls: "obsidianzi-card" });
     const prompt = card.createDiv({ cls: "obsidianzi-prompt" });
     prompt.createDiv({
@@ -2871,6 +2880,9 @@ var PracticeModal = class extends import_obsidian2.Modal {
       entry,
       renderId,
       refs: {
+        remainingEl,
+        counterEl,
+        progressFillEl,
         patternEl,
         pinyinEl,
         translationEl,
@@ -2905,7 +2917,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const strokeColor = resolveColor("--text-normal", "#e0e0e0");
     const outlineColor = resolveColor("--text-faint", "#8a8a8a");
     const highlightColor = resolveColor("--interactive-accent", "#7f6df2");
-    const hintAfterMisses = fromScratch ? 0 : this.plugin.settings.hintAfterMisses;
+    const hintAfterMisses = this.getHintAfterMisses();
     boardEl.style.width = `${size}px`;
     boardEl.style.height = `${size}px`;
     if (fromScratch) {
@@ -2990,6 +3002,14 @@ var PracticeModal = class extends import_obsidian2.Modal {
       wordsEl.style.display = "none";
     }
   }
+  getHintAfterMisses() {
+    return isScratchMode(this.plugin.settings) ? this.plugin.settings.scratchHintAfterMisses : this.plugin.settings.hintAfterMisses;
+  }
+  updateSessionProgress(refs) {
+    refs.remainingEl.setText(`\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: ${Math.max(0, this.total - this.done)}`);
+    refs.counterEl.setText(`\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: ${this.done}`);
+    refs.progressFillEl.style.width = `${Math.min(100, Math.round(this.done / Math.max(1, this.total) * 100))}%`;
+  }
   renderActionButtons(ctx) {
     const { actionsEl } = ctx.refs;
     actionsEl.empty();
@@ -3000,7 +3020,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const skipButton = actionsEl.createEl("button", { text: "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C" });
     skipButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId || this.completed) return;
-      void this.skipCurrent(ctx.entry);
+      this.skipCurrent(ctx);
     });
   }
   startQuiz(ctx) {
@@ -3008,7 +3028,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     if (!writer || ctx.renderId !== this.renderId) return;
     const { feedbackEl } = ctx.refs;
     const fromScratch = isScratchMode(this.plugin.settings);
-    const hintAfterMisses = fromScratch ? 0 : this.plugin.settings.hintAfterMisses;
+    const hintAfterMisses = this.getHintAfterMisses();
     const options = {
       showHintAfterMisses: hintAfterMisses > 0 ? hintAfterMisses : false,
       onMistake: (stroke) => {
@@ -3085,6 +3105,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const { feedbackEl, actionsEl } = ctx.refs;
     void this.plugin.recordCompleted(ctx.entry.char, totalMistakes);
     this.applyPromptState(ctx, true);
+    this.updateSessionProgress(ctx.refs);
     feedbackEl.removeClass("is-error");
     feedbackEl.addClass("is-success");
     feedbackEl.setText(
@@ -3111,12 +3132,13 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.renderActionButtons(ctx);
     this.startQuiz(ctx);
   }
-  async skipCurrent(entry) {
+  skipCurrent(ctx) {
     var _a;
-    if (this.completed) return;
+    if (this.closed || this.completed || ctx.renderId !== this.renderId) return;
     (_a = this.writer) == null ? void 0 : _a.cancelQuiz();
     this.skipped += 1;
-    await this.plugin.recordSkipped(entry.char);
+    this.queue.push(ctx.entry);
+    void this.plugin.recordSkipped(ctx.entry.char);
     this.renderNext();
   }
   renderLoadError(ctx) {
@@ -3140,7 +3162,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const skipButton = actionsEl.createEl("button", { text: "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C" });
     skipButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId) return;
-      void this.skipCurrent(ctx.entry);
+      this.skipCurrent(ctx);
     });
   }
   renderFinished() {
@@ -3213,7 +3235,7 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     new import_obsidian3.Setting(containerEl).setName("\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0437\u0430 \u0441\u0435\u0441\u0441\u0438\u044E").setDesc(
-      "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u0430\u0436\u0434\u044B\u0439 \u0440\u0430\u0437 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439: \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0437 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430."
+      "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435 \u043D\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F: \u0432\u043C\u0435\u0441\u0442\u043E \u043D\u0438\u0445 \u043F\u043B\u0430\u0433\u0438\u043D \u0441\u0440\u0430\u0437\u0443 \u0434\u0430\u0451\u0442 \u0434\u0440\u0443\u0433\u0438\u0435, \u043F\u043E\u043A\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u043D\u0443\u0436\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u0430\u0436\u0434\u044B\u0439 \u0440\u0430\u0437 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439: \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435."
     ).addSlider(
       (slider) => slider.setLimits(0, 100, 1).setValue(this.plugin.settings.sessionSize).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.sessionSize = value;
@@ -3222,7 +3244,7 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
     );
     const scratch = this.plugin.settings.practiceMode === "scratch";
     new import_obsidian3.Setting(containerEl).setName("\u0420\u0435\u0436\u0438\u043C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438").setDesc(
-      "\xAB\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443\xBB \u2014 \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0432\u0438\u0434\u0435\u043D \u0431\u043B\u0435\u0434\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0443\u0440, \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0438 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A. \xAB\u0421 \u043D\u0443\u043B\u044F\xBB \u2014 \u0441\u043B\u043E\u0436\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0430 \u0438 \u043F\u0438\u043D\u044C\u0438\u043D\u044C/\u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438, \u0431\u0435\u0437 \u043A\u043E\u043D\u0442\u0443\u0440\u0430 \u0438 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043E\u043A."
+      "\xAB\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443\xBB \u2014 \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0432\u0438\u0434\u0435\u043D \u0431\u043B\u0435\u0434\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0443\u0440, \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0438 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A. \xAB\u0421 \u043D\u0443\u043B\u044F\xBB \u2014 \u0441\u043B\u043E\u0436\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0430 \u0438 \u043F\u0438\u043D\u044C\u0438\u043D\u044C/\u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438, \u0431\u0435\u0437 \u043A\u043E\u043D\u0442\u0443\u0440\u0430 \u0438 \u043F\u043E\u0440\u044F\u0434\u043A\u0430 \u0448\u0442\u0440\u0438\u0445\u043E\u0432; \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u0434\u0430\u043D\u043D\u043E\u0433\u043E \u0447\u0438\u0441\u043B\u0430 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0443\u0436\u043D\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F."
     ).addDropdown(
       (dropdown) => dropdown.addOption("guided", "\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443").addOption("scratch", "\u0421 \u043D\u0443\u043B\u044F (\u0441\u043B\u043E\u0436\u043D\u044B\u0439)").setValue(this.plugin.settings.practiceMode).onChange(async (value) => {
         this.plugin.settings.practiceMode = value === "scratch" ? "scratch" : "guided";
@@ -3249,15 +3271,20 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
       })
     );
     outlineSetting.settingEl.style.display = scratch ? "none" : "";
-    const hintSetting = new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A").setDesc(
-      "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445. 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C."
+    new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A").setDesc(
+      scratch ? "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438 \u0442\u043E\u0442 \u0436\u0435 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0435\u0433\u043E. 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C." : "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445. 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C."
     ).addSlider(
-      (slider) => slider.setLimits(0, 5, 1).setValue(this.plugin.settings.hintAfterMisses).setDynamicTooltip().onChange(async (value) => {
-        this.plugin.settings.hintAfterMisses = value;
+      (slider) => slider.setLimits(0, scratch ? 15 : 5, 1).setValue(
+        scratch ? this.plugin.settings.scratchHintAfterMisses : this.plugin.settings.hintAfterMisses
+      ).setDynamicTooltip().onChange(async (value) => {
+        if (scratch) {
+          this.plugin.settings.scratchHintAfterMisses = value;
+        } else {
+          this.plugin.settings.hintAfterMisses = value;
+        }
         await this.plugin.saveSettings();
       })
     );
-    hintSetting.settingEl.style.display = scratch ? "none" : "";
     new import_obsidian3.Setting(containerEl).setName("\u0421\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441").setHeading();
     const syntax = containerEl.createDiv({ cls: "obsidianzi-syntax" });
     syntax.createEl("p", {
@@ -3448,8 +3475,10 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
   }
   // ——— очередь тренировки ———
   /**
-   * Порядок иероглифов каждый раз случайный (перемешивание Фишера—Йетса):
-   * новые и пропущенные идут первыми, но вразнобой; повторение — следом, тоже вразнобой.
+   * Возвращает весь пул иероглифов для сессии в случайном порядке
+   * (перемешивание Фишера—Йетса): новые и пропущенные идут первыми,
+   * но вразнобой; повторение — следом, тоже вразнобой.
+   * Сколько именно нужно написать за сессию, определяет getSessionGoal.
    */
   buildQueue(chars, random = Math.random) {
     const shuffle = (items) => {
@@ -3467,9 +3496,17 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
       const state = this.progress[entry.char];
       return Boolean(state && state.completed > 0);
     });
-    const queue = [...shuffle(fresh), ...shuffle(review)];
+    return [...shuffle(fresh), ...shuffle(review)];
+  }
+  /**
+   * Цель сессии — сколько иероглифов нужно написать за запуск.
+   * Пропуски не засчитываются: вместо пропущенного иероглифа даётся другой.
+   * 0 в настройках — все иероглифы источника.
+   */
+  getSessionGoal(poolSize) {
     const limit = this.settings.sessionSize;
-    return limit > 0 ? queue.slice(0, limit) : queue;
+    if (limit <= 0) return poolSize;
+    return Math.min(limit, poolSize);
   }
   // ——— запуск тренировки ———
   async startPractice(specificPath) {
