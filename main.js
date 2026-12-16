@@ -324,7 +324,8 @@ var DEFAULT_SETTINGS = {
   showOutline: true,
   hintAfterMisses: 2,
   scratchPrompt: "pinyin-translation",
-  scratchHintAfterMisses: 5
+  scratchHintAfterMisses: 5,
+  language: "auto"
 };
 function normalizeFolder(folder) {
   return folder.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
@@ -360,7 +361,8 @@ function normalizeSettings(partial) {
     showOutline: raw.showOutline !== false,
     hintAfterMisses,
     scratchPrompt,
-    scratchHintAfterMisses
+    scratchHintAfterMisses,
+    language: raw.language === "ru" || raw.language === "en" ? raw.language : "auto"
   };
 }
 
@@ -411,11 +413,11 @@ function copyAndMergeDeep(base, override) {
 function inflate(scope, obj) {
   const parts = scope.split(".");
   const final = {};
-  let current = final;
+  let current2 = final;
   for (let i = 0; i < parts.length; i++) {
     const cap = i === parts.length - 1 ? obj : {};
-    current[parts[i]] = cap;
-    current = cap;
+    current2[parts[i]] = cap;
+    current2 = cap;
   }
   return final;
 }
@@ -2783,6 +2785,212 @@ function splitPinyinForChar(pinyin, word, targetChar) {
   return [{ text: pinyin, hit: false }];
 }
 
+// src/i18n.ts
+var en = {
+  ribbon: "Handwriting practice (Chinese)",
+  "cmd.start": "Start handwriting practice",
+  "cmd.currentNote": "Practise characters from the current note",
+  "notice.readError": "Could not read the notes with cards. See the console for details.",
+  "notice.noCardsSource": "No Chinese cards found in \u201C{source}\u201D. Check the path in the Obsidianzi settings.",
+  "notice.noCardsVault": "No Chinese cards found in the vault.",
+  "notice.noChars": "There are no characters to practise.",
+  "notice.openNote": "Open a note with Chinese cards.",
+  "notice.progressReset": "Progress reset.",
+  "practice.scratchInitial": "Write the character from memory in the grid \u2014 every stroke is checked.",
+  "practice.guidedInitial": "Draw the character in the field \u2014 every stroke is checked.",
+  remaining: "{count} left",
+  written: "Written: {count}",
+  "aria.openNote": "Open note: {path}",
+  "prompt.scratch": "Write the character from memory",
+  "prompt.guided": "Write the character",
+  "loading.strokes": "Loading strokes\u2026",
+  "words": "Words: {words}",
+  "button.strokeOrder": "Stroke order",
+  "button.skip": "Skip",
+  "button.retry": "Retry",
+  "button.again": "Again",
+  "button.next": "Next",
+  "feedback.hintStroke": "Hint: the next stroke is highlighted.",
+  "feedback.wrongStroke": "Wrong stroke \u2014 try again.",
+  "feedback.correctLeft": "Correct! {left} strokes left.",
+  "feedback.correct": "Correct!",
+  "feedback.quizErrorScratch": "Could not start stroke checking. Try again.",
+  "feedback.quizErrorGuided": "Could not start stroke checking. Press \u201CStroke order\u201D to try again.",
+  "feedback.showingOrder": "Showing the stroke order\u2026",
+  "feedback.writeFromMemory": "Now write the character from memory.",
+  "feedback.showOrderError": "Could not show the stroke order. Try again.",
+  "feedback.doneNoMistakes": "Written correctly! No mistakes.",
+  "feedback.doneMistakes": "Written correctly! Mistakes: {count}.",
+  "feedback.showingCharacter": "Showing how to write the character\u2026",
+  "error.title": "Could not load strokes for \u201C{char}\u201D",
+  "error.text": "Check your internet connection and try again. Alternatively, rebuild the plugin to bundle the stroke data into the offline set.",
+  "error.feedback": "Without stroke data this character cannot be practised.",
+  "done.title": "Done!",
+  "done.written": "Characters written: {count}.",
+  "done.skipped": "Skipped: {count}.",
+  "done.mistakes": "Total mistakes: {count}.",
+  close: "Close",
+  cancel: "Cancel",
+  "settings.language": "Interface language",
+  "settings.language.desc": "Language of the practice window, commands, notifications and settings. Some labels update after reloading Obsidian.",
+  "settings.auto": "Same as Obsidian",
+  "settings.ru": "Russian",
+  "settings.en": "English",
+  "settings.training": "Practice",
+  "settings.source": "Note or folder with cards",
+  "settings.source.desc": "For example, \u201CChinese/Chinese cards\u201D or just \u201CChinese\u201D. You can point to a folder \u2014 then cards are searched in all notes inside it. Empty \u2014 the whole vault.",
+  "settings.source.placeholder": "Chinese/Chinese cards",
+  "settings.sessionSize": "Characters per session",
+  "settings.sessionSize.desc": "How many characters to write per session. Skipped ones are not counted: the plugin immediately gives other characters until the required number is written. 0 \u2014 all characters in the source. The order of words and single characters is random (new and skipped first, then review), while the characters of one word go left to right.",
+  "settings.mode": "Practice mode",
+  "settings.mode.desc": "\u201CGuided\u201D is the normal mode: a faint outline is shown, stroke order and hints after mistakes are available. \u201CFrom scratch\u201D is the hard mode: only the grid and pinyin/translation are shown, you write from memory without the outline or stroke order; after a set number of failed attempts the required stroke is highlighted.",
+  "settings.mode.guided": "Guided",
+  "settings.mode.scratch": "From scratch (hard)",
+  "settings.scratchPrompt": "What to show in hard mode",
+  "settings.scratchPrompt.desc": "What is visible above the grid before writing: pinyin and translation, or pinyin only. The word, example and other hints appear after the character is written correctly.",
+  "settings.scratchPrompt.pinyinTranslation": "Pinyin and translation",
+  "settings.scratchPrompt.pinyinOnly": "Pinyin only",
+  "settings.outline": "Show the character outline",
+  "settings.outline.desc": "A faint silhouette helps you recall the shape. Turn it off to write entirely from memory.",
+  "settings.hint": "Hint after N mistakes",
+  "settings.hint.descScratch": "After how many failed attempts at the same stroke to highlight it (N). 0 \u2014 no hints.",
+  "settings.hint.descGuided": "After how many failed attempts to highlight the next stroke (N). 0 \u2014 no hints.",
+  "settings.syntax": "Syntax",
+  "settings.syntax.1": "A card is a character or word on the left, pinyin, translation and example on the right:",
+  "settings.syntax.example1": "\u96F6:::l\xEDng, zero:::\u6211\u6709\u96F6\u5757\u94B1\u3002W\u01D2 y\u01D2u l\xEDng ku\xE0i qi\xE1n. \u2014 I have zero yuan.\n\u6211\u4EEC:::w\u01D2men, we:::\u6211\u4EEC\u662F\u4E2D\u56FD\u4EBA\u3002W\u01D2men sh\xEC Zh\u014Dnggu\xF3 r\xE9n. \u2014 We are Chinese.",
+  "settings.syntax.2": "Pinyin and translation can be separated by a comma, brackets, a dash or a separate field:",
+  "settings.syntax.example2": "\u6211:::w\u01D2, I\n\u6211:::w\u01D2 (I)\n\u6211:::w\u01D2 \u2014 I\n\u6211::w\u01D2::I",
+  "settings.syntax.3": "The plugin practises every character from the left part: from \u201C\u6211\u4EEC\u201D both \u6211 and \u4EEC go into the session.",
+  "settings.progress": "Progress",
+  "settings.summaryLoading": "Counting characters\u2026",
+  "settings.summaryNotFound": "Source not found \u2014 check the path to the note or folder with cards.",
+  "settings.summaryEmpty": "No Chinese cards found in the source.",
+  "settings.summary": "Characters in the source: {total}. Learned (written at least once): {learned}.",
+  "settings.reset": "Reset progress",
+  "settings.reset.desc": "Delete the handwriting statistics and review order. The cards themselves stay in your notes.",
+  "settings.reset.button": "Reset",
+  "settings.resetConfirm.title": "Reset progress?",
+  "settings.resetConfirm.message": "All practice statistics will be deleted. The cards in your notes will not change.",
+  "settings.resetConfirm.confirm": "Reset"
+};
+var ru = {
+  ribbon: "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u0438\u0441\u044C\u043C\u0430 (\u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439)",
+  "cmd.start": "\u041D\u0430\u0447\u0430\u0442\u044C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u043F\u0438\u0441\u044C\u043C\u0430",
+  "cmd.currentNote": "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0437 \u0442\u0435\u043A\u0443\u0449\u0435\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+  "notice.readError": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438. \u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438.",
+  "notice.noCardsSource": "\u0412 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435 \xAB{source}\xBB \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0443\u0442\u044C \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 Obsidianzi.",
+  "notice.noCardsVault": "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A.",
+  "notice.noChars": "\u041D\u0435\u0442 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0434\u043B\u044F \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438.",
+  "notice.openNote": "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0441 \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u043C\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438.",
+  "notice.progressReset": "\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0441\u0431\u0440\u043E\u0448\u0435\u043D.",
+  "practice.scratchInitial": "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438 \u0432 \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0435 \u2014 \u043A\u0430\u0436\u0434\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F.",
+  "practice.guidedInitial": "\u041D\u0430\u0440\u0438\u0441\u0443\u0439\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0432 \u043F\u043E\u043B\u0435 \u2014 \u043A\u0430\u0436\u0434\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F.",
+  remaining: "\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: {count}",
+  written: "\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: {count}",
+  "aria.openNote": "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443: {path}",
+  "prompt.scratch": "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438",
+  "prompt.guided": "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444",
+  "loading.strokes": "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0448\u0442\u0440\u0438\u0445\u043E\u0432\u2026",
+  "words": "\u0421\u043B\u043E\u0432\u0430: {words}",
+  "button.strokeOrder": "\u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432",
+  "button.skip": "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C",
+  "button.retry": "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C",
+  "button.again": "\u0415\u0449\u0451 \u0440\u0430\u0437",
+  "button.next": "\u0414\u0430\u043B\u044C\u0448\u0435",
+  "feedback.hintStroke": "\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u0432\u044B\u0434\u0435\u043B\u0435\u043D \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445.",
+  "feedback.wrongStroke": "\u041D\u0435 \u0442\u043E\u0442 \u0448\u0442\u0440\u0438\u0445 \u2014 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+  "feedback.correctLeft": "\u0412\u0435\u0440\u043D\u043E! \u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0448\u0442\u0440\u0438\u0445\u043E\u0432: {left}.",
+  "feedback.correct": "\u0412\u0435\u0440\u043D\u043E!",
+  "feedback.quizErrorScratch": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+  "feedback.quizErrorGuided": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432\xBB, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043F\u0440\u043E\u0431\u043E\u0432\u0430\u0442\u044C \u0441\u043D\u043E\u0432\u0430.",
+  "feedback.showingOrder": "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432\u2026",
+  "feedback.writeFromMemory": "\u0422\u0435\u043F\u0435\u0440\u044C \u043D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438.",
+  "feedback.showOrderError": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.",
+  "feedback.doneNoMistakes": "\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0432\u0435\u0440\u043D\u043E! \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A.",
+  "feedback.doneMistakes": "\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0432\u0435\u0440\u043D\u043E! \u041E\u0448\u0438\u0431\u043E\u043A: {count}.",
+  "feedback.showingCharacter": "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E, \u043A\u0430\u043A \u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u2026",
+  "error.title": "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0448\u0442\u0440\u0438\u0445\u0438 \u0434\u043B\u044F \xAB{char}\xBB",
+  "error.text": "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043A \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0443 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437. \u041B\u0438\u0431\u043E \u043F\u0435\u0440\u0435\u0441\u043E\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u043B\u0430\u0433\u0438\u043D, \u0447\u0442\u043E\u0431\u044B \u0432\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435 \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0432 \u043E\u0444\u043B\u0430\u0439\u043D-\u043D\u0430\u0431\u043E\u0440.",
+  "error.feedback": "\u0411\u0435\u0437 \u0434\u0430\u043D\u043D\u044B\u0445 \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u044D\u0442\u043E\u0433\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430.",
+  "done.title": "\u0413\u043E\u0442\u043E\u0432\u043E!",
+  "done.written": "\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432: {count}.",
+  "done.skipped": "\u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E: {count}.",
+  "done.mistakes": "\u0412\u0441\u0435\u0433\u043E \u043E\u0448\u0438\u0431\u043E\u043A: {count}.",
+  close: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C",
+  cancel: "\u041E\u0442\u043C\u0435\u043D\u0430",
+  "settings.language": "\u042F\u0437\u044B\u043A \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430",
+  "settings.language.desc": "\u042F\u0437\u044B\u043A \u043E\u043A\u043D\u0430 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438, \u043A\u043E\u043C\u0430\u043D\u0434, \u0443\u0432\u0435\u0434\u043E\u043C\u043B\u0435\u043D\u0438\u0439 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A. \u0427\u0430\u0441\u0442\u044C \u043F\u043E\u0434\u043F\u0438\u0441\u0435\u0439 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438 Obsidian.",
+  "settings.auto": "\u041A\u0430\u043A \u0432 Obsidian",
+  "settings.ru": "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+  "settings.en": "\u0410\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439",
+  "settings.training": "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430",
+  "settings.source": "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0438\u043B\u0438 \u043F\u0430\u043F\u043A\u0430 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438",
+  "settings.source.desc": "\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \xAB\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439/\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438\xBB \u0438\u043B\u0438 \u043F\u0440\u043E\u0441\u0442\u043E \xAB\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439\xBB. \u041C\u043E\u0436\u043D\u043E \u0443\u043A\u0430\u0437\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443 \u2014 \u0442\u043E\u0433\u0434\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0438\u0449\u0443\u0442\u0441\u044F \u0432\u043E \u0432\u0441\u0435\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u0432\u043D\u0443\u0442\u0440\u0438 \u043D\u0435\u0451. \u041F\u0443\u0441\u0442\u043E \u2014 \u0432\u043E \u0432\u0441\u0451\u043C \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435.",
+  "settings.source.placeholder": "\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439/\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438",
+  "settings.sessionSize": "\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0437\u0430 \u0441\u0435\u0441\u0441\u0438\u044E",
+  "settings.sessionSize.desc": "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435 \u043D\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F: \u0432\u043C\u0435\u0441\u0442\u043E \u043D\u0438\u0445 \u043F\u043B\u0430\u0433\u0438\u043D \u0441\u0440\u0430\u0437\u0443 \u0434\u0430\u0451\u0442 \u0434\u0440\u0443\u0433\u0438\u0435, \u043F\u043E\u043A\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u043D\u0443\u0436\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0441\u043B\u043E\u0432 \u0438 \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u044B\u0445 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439 (\u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435), \u0430 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u043E\u0434\u043D\u043E\u0433\u043E \u0441\u043B\u043E\u0432\u0430 \u0438\u0434\u0443\u0442 \u043F\u043E\u0434\u0440\u044F\u0434 \u0441\u043B\u0435\u0432\u0430 \u043D\u0430\u043F\u0440\u0430\u0432\u043E.",
+  "settings.mode": "\u0420\u0435\u0436\u0438\u043C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438",
+  "settings.mode.desc": "\xAB\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443\xBB \u2014 \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0432\u0438\u0434\u0435\u043D \u0431\u043B\u0435\u0434\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0443\u0440, \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0438 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A. \xAB\u0421 \u043D\u0443\u043B\u044F\xBB \u2014 \u0441\u043B\u043E\u0436\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0430 \u0438 \u043F\u0438\u043D\u044C\u0438\u043D\u044C/\u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438, \u0431\u0435\u0437 \u043A\u043E\u043D\u0442\u0443\u0440\u0430 \u0438 \u043F\u043E\u0440\u044F\u0434\u043A\u0430 \u0448\u0442\u0440\u0438\u0445\u043E\u0432; \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u0434\u0430\u043D\u043D\u043E\u0433\u043E \u0447\u0438\u0441\u043B\u0430 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0443\u0436\u043D\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F.",
+  "settings.mode.guided": "\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443",
+  "settings.mode.scratch": "\u0421 \u043D\u0443\u043B\u044F (\u0441\u043B\u043E\u0436\u043D\u044B\u0439)",
+  "settings.scratchPrompt": "\u0427\u0442\u043E \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u0432 \u0441\u043B\u043E\u0436\u043D\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435",
+  "settings.scratchPrompt.desc": "\u0427\u0442\u043E \u0432\u0438\u0434\u043D\u043E \u043D\u0430\u0434 \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u043E\u0439 \u0434\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u044F: \u043F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043D\u0430 \u0440\u0443\u0441\u0441\u043A\u0438\u0439 \u0438\u043B\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0438\u043D\u044C\u0438\u043D\u044C. \u0421\u043B\u043E\u0432\u043E, \u043F\u0440\u0438\u043C\u0435\u0440 \u0438 \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u0442\u043E\u0433\u043E, \u043A\u0430\u043A \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0430\u043F\u0438\u0441\u0430\u043D \u0432\u0435\u0440\u043D\u043E.",
+  "settings.scratchPrompt.pinyinTranslation": "\u041F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434",
+  "settings.scratchPrompt.pinyinOnly": "\u0422\u043E\u043B\u044C\u043A\u043E \u043F\u0438\u043D\u044C\u0438\u043D\u044C",
+  "settings.outline": "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043A\u043E\u043D\u0442\u0443\u0440 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u0430",
+  "settings.outline.desc": "\u0411\u043B\u0435\u0434\u043D\u044B\u0439 \u0441\u0438\u043B\u0443\u044D\u0442 \u043F\u043E\u043C\u043E\u0433\u0430\u0435\u0442 \u0432\u0441\u043F\u043E\u043C\u043D\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0443. \u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438.",
+  "settings.hint": "\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 N \u043E\u0448\u0438\u0431\u043E\u043A",
+  "settings.hint.descScratch": "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438 \u0442\u043E\u0442 \u0436\u0435 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0435\u0433\u043E (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C.",
+  "settings.hint.descGuided": "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445 (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C.",
+  "settings.syntax": "\u0421\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441",
+  "settings.syntax.1": "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u2014 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0438\u043B\u0438 \u0441\u043B\u043E\u0432\u043E \u0441\u043B\u0435\u0432\u0430, \u043F\u0438\u043D\u044C\u0438\u043D\u044C, \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u0438 \u043F\u0440\u0438\u043C\u0435\u0440 \u0441\u043F\u0440\u0430\u0432\u0430:",
+  "settings.syntax.example1": "\u96F6:::l\xEDng, \u043D\u043E\u043B\u044C:::\u6211\u6709\u96F6\u5757\u94B1\u3002W\u01D2 y\u01D2u l\xEDng ku\xE0i qi\xE1n. \u2014 \u0423 \u043C\u0435\u043D\u044F \u043D\u043E\u043B\u044C \u044E\u0430\u043D\u0435\u0439.\n\u6211\u4EEC:::w\u01D2men, \u043C\u044B:::\u6211\u4EEC\u662F\u4E2D\u56FD\u4EBA\u3002W\u01D2men sh\xEC Zh\u014Dnggu\xF3 r\xE9n. \u2014 \u041C\u044B \u043A\u0438\u0442\u0430\u0439\u0446\u044B.",
+  "settings.syntax.2": "\u041F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043C\u043E\u0436\u043D\u043E \u0440\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0437\u0430\u043F\u044F\u0442\u043E\u0439, \u0441\u043A\u043E\u0431\u043A\u0430\u043C\u0438, \u0442\u0438\u0440\u0435 \u0438\u043B\u0438 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u043F\u043E\u043B\u0435\u043C:",
+  "settings.syntax.example2": "\u6211:::w\u01D2, \u044F\n\u6211:::w\u01D2 (\u044F)\n\u6211:::w\u01D2 \u2014 \u044F\n\u6211::w\u01D2::\u044F",
+  "settings.syntax.3": "\u041F\u043B\u0430\u0433\u0438\u043D \u0442\u0440\u0435\u043D\u0438\u0440\u0443\u0435\u0442 \u043A\u0430\u0436\u0434\u044B\u0439 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0438\u0437 \u043B\u0435\u0432\u043E\u0439 \u0447\u0430\u0441\u0442\u0438: \u0438\u0437 \xAB\u6211\u4EEC\xBB \u0432 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u043F\u043E\u043F\u0430\u0434\u0443\u0442 \u6211 \u0438 \u4EEC.",
+  "settings.progress": "\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441",
+  "settings.summaryLoading": "\u0421\u0447\u0438\u0442\u0430\u044E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B\u2026",
+  "settings.summaryNotFound": "\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0443\u0442\u044C \u043A \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u0438\u043B\u0438 \u043F\u0430\u043F\u043A\u0435 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438.",
+  "settings.summaryEmpty": "\u0412 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A.",
+  "settings.summary": "\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0432 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435: {total}. \u0418\u0437\u0443\u0447\u0435\u043D\u043E (\u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0445\u043E\u0442\u044F \u0431\u044B \u0440\u0430\u0437): {learned}.",
+  "settings.reset": "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441",
+  "settings.reset.desc": "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0443 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u044F \u0438 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u044F. \u0421\u0430\u043C\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u043E\u0441\u0442\u0430\u043D\u0443\u0442\u0441\u044F.",
+  "settings.reset.button": "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C",
+  "settings.resetConfirm.title": "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441?",
+  "settings.resetConfirm.message": "\u0412\u0441\u044F \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043E\u043A \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430. \u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u044F\u0442\u0441\u044F.",
+  "settings.resetConfirm.confirm": "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C"
+};
+var current = "en";
+var dictionary = en;
+function detectLanguage(preference) {
+  if (preference === "ru" || preference === "en") return preference;
+  return obsidianLanguage() === "ru" ? "ru" : "en";
+}
+function obsidianLanguage() {
+  var _a;
+  try {
+    const stored = window.localStorage.getItem("language");
+    if (stored) return stored.toLowerCase().slice(0, 2);
+  } catch (e) {
+  }
+  const moment = window.moment;
+  const locale = (_a = moment == null ? void 0 : moment.locale) == null ? void 0 : _a.call(moment);
+  return typeof locale === "string" ? locale.toLowerCase().slice(0, 2) : "en";
+}
+function setLanguage(preference) {
+  current = detectLanguage(preference);
+  dictionary = current === "ru" ? ru : en;
+}
+function t(key, vars) {
+  var _a;
+  const template = (_a = dictionary[key]) != null ? _a : en[key];
+  if (!vars) return template;
+  return template.replace(/\{(\w+)\}/g, (match, name) => {
+    const value = vars[name];
+    return value === void 0 ? match : String(value);
+  });
+}
+
 // src/practice.ts
 function isScratchMode(settings) {
   return settings.practiceMode === "scratch";
@@ -2798,7 +3006,7 @@ function getPromptVisibility(settings, primary, wordCount, revealed) {
   };
 }
 function getInitialFeedback(settings) {
-  return isScratchMode(settings) ? "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438 \u0432 \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0435 \u2014 \u043A\u0430\u0436\u0434\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F." : "\u041D\u0430\u0440\u0438\u0441\u0443\u0439\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0432 \u043F\u043E\u043B\u0435 \u2014 \u043A\u0430\u0436\u0434\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u0440\u043E\u0432\u0435\u0440\u044F\u0435\u0442\u0441\u044F.";
+  return isScratchMode(settings) ? t("practice.scratchInitial") : t("practice.guidedInitial");
 }
 
 // src/ui.ts
@@ -3022,14 +3230,14 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const root = this.contentEl.createDiv({ cls: "obsidianzi-practice" });
     const header = root.createDiv({ cls: "obsidianzi-header" });
     const meta = header.createDiv({ cls: "obsidianzi-header-meta" });
-    const remainingEl = meta.createSpan({ cls: "obsidianzi-remaining", text: `\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: ${remaining}` });
-    const counterEl = meta.createSpan({ cls: "obsidianzi-counter", text: `\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: ${this.done}` });
+    const remainingEl = meta.createSpan({ cls: "obsidianzi-remaining", text: t("remaining", { count: remaining }) });
+    const counterEl = meta.createSpan({ cls: "obsidianzi-counter", text: t("written", { count: this.done }) });
     if (primary.sourcePath) {
       const sourceButton = header.createEl("button", {
         cls: "obsidianzi-source",
         attr: {
           title: primary.sourcePath,
-          "aria-label": `\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443: ${primary.sourcePath}`
+          "aria-label": t("aria.openNote", { path: primary.sourcePath })
         }
       });
       (0, import_obsidian2.setIcon)(sourceButton, "file-text");
@@ -3045,7 +3253,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const prompt = card.createDiv({ cls: "obsidianzi-prompt" });
     prompt.createDiv({
       cls: "obsidianzi-front-label",
-      text: fromScratch ? "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438" : "\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444"
+      text: t(fromScratch ? "prompt.scratch" : "prompt.guided")
     });
     const patternEl = prompt.createDiv({ cls: "obsidianzi-word-pattern" });
     const pinyinEl = prompt.createDiv({ cls: "obsidianzi-pinyin" });
@@ -3056,7 +3264,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const writerWrapEl = card.createDiv({ cls: "obsidianzi-writer-wrap" });
     const boardEl = writerWrapEl.createDiv({ cls: "obsidianzi-board" });
     const targetEl = boardEl.createDiv({ cls: "obsidianzi-writer" });
-    const loadingEl = writerWrapEl.createDiv({ cls: "obsidianzi-loading", text: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0448\u0442\u0440\u0438\u0445\u043E\u0432\u2026" });
+    const loadingEl = writerWrapEl.createDiv({ cls: "obsidianzi-loading", text: t("loading.strokes") });
     const feedbackEl = card.createDiv({
       cls: "obsidianzi-feedback",
       text: getInitialFeedback(this.plugin.settings)
@@ -3181,7 +3389,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
       exampleEl.style.display = "none";
     }
     if (visibility.words) {
-      wordsEl.setText(`\u0421\u043B\u043E\u0432\u0430: ${entry.words.map((word) => word.word).join(" \xB7 ")}`);
+      wordsEl.setText(t("words", { words: entry.words.map((word) => word.word).join(" \xB7 ") }));
       wordsEl.style.display = "";
     } else {
       wordsEl.empty();
@@ -3192,18 +3400,18 @@ var PracticeModal = class extends import_obsidian2.Modal {
     return isScratchMode(this.plugin.settings) ? this.plugin.settings.scratchHintAfterMisses : this.plugin.settings.hintAfterMisses;
   }
   updateSessionProgress(refs) {
-    refs.remainingEl.setText(`\u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C: ${Math.max(0, this.total - this.done)}`);
-    refs.counterEl.setText(`\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E: ${this.done}`);
+    refs.remainingEl.setText(t("remaining", { count: Math.max(0, this.total - this.done) }));
+    refs.counterEl.setText(t("written", { count: this.done }));
     refs.progressFillEl.style.width = `${Math.min(100, Math.round(this.done / Math.max(1, this.total) * 100))}%`;
   }
   renderActionButtons(ctx) {
     const { actionsEl } = ctx.refs;
     actionsEl.empty();
     if (!isScratchMode(this.plugin.settings)) {
-      const orderButton = actionsEl.createEl("button", { text: "\u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432" });
+      const orderButton = actionsEl.createEl("button", { text: t("button.strokeOrder") });
       orderButton.addEventListener("click", () => this.showStrokeOrder(ctx));
     }
-    const skipButton = actionsEl.createEl("button", { text: "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C" });
+    const skipButton = actionsEl.createEl("button", { text: t("button.skip") });
     skipButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId || this.completed) return;
       this.skipCurrent(ctx);
@@ -3222,16 +3430,16 @@ var PracticeModal = class extends import_obsidian2.Modal {
         feedbackEl.removeClass("is-success");
         feedbackEl.addClass("is-error");
         if (hintAfterMisses > 0 && stroke.mistakesOnStroke >= hintAfterMisses) {
-          feedbackEl.setText("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u0432\u044B\u0434\u0435\u043B\u0435\u043D \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445.");
+          feedbackEl.setText(t("feedback.hintStroke"));
         } else {
-          feedbackEl.setText("\u041D\u0435 \u0442\u043E\u0442 \u0448\u0442\u0440\u0438\u0445 \u2014 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+          feedbackEl.setText(t("feedback.wrongStroke"));
         }
       },
       onCorrectStroke: (stroke) => {
         if (ctx.renderId !== this.renderId || this.completed) return;
         feedbackEl.removeClass("is-error", "is-success");
         const left = stroke.strokesRemaining;
-        feedbackEl.setText(left > 0 ? `\u0412\u0435\u0440\u043D\u043E! \u041E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0448\u0442\u0440\u0438\u0445\u043E\u0432: ${left}.` : "\u0412\u0435\u0440\u043D\u043E!");
+        feedbackEl.setText(left > 0 ? t("feedback.correctLeft", { left }) : t("feedback.correct"));
       },
       onComplete: (summary) => {
         if (ctx.renderId !== this.renderId) return;
@@ -3243,7 +3451,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
       if (ctx.renderId !== this.renderId || this.closed) return;
       feedbackEl.removeClass("is-error", "is-success");
       feedbackEl.setText(
-        fromScratch ? "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437." : "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0443 \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432\xBB, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u043F\u0440\u043E\u0431\u043E\u0432\u0430\u0442\u044C \u0441\u043D\u043E\u0432\u0430."
+        t(fromScratch ? "feedback.quizErrorScratch" : "feedback.quizErrorGuided")
       );
     });
   }
@@ -3255,7 +3463,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.busy = true;
     const { feedbackEl, actionsEl } = ctx.refs;
     feedbackEl.removeClass("is-error", "is-success");
-    feedbackEl.setText("\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432\u2026");
+    feedbackEl.setText(t("feedback.showingOrder"));
     const buttons = actionsEl.querySelectorAll("button");
     buttons.forEach((button) => {
       button.disabled = true;
@@ -3268,7 +3476,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
           button.disabled = false;
         });
         if (result.canceled || this.completed) return;
-        feedbackEl.setText("\u0422\u0435\u043F\u0435\u0440\u044C \u043D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438.");
+        feedbackEl.setText(t("feedback.writeFromMemory"));
         this.startQuiz(ctx);
       }
     }).catch((error) => {
@@ -3279,7 +3487,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
         button.disabled = false;
       });
       feedbackEl.addClass("is-error");
-      feedbackEl.setText("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432. \u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437.");
+      feedbackEl.setText(t("feedback.showOrderError"));
     });
   }
   handleComplete(ctx, totalMistakes) {
@@ -3295,15 +3503,15 @@ var PracticeModal = class extends import_obsidian2.Modal {
     feedbackEl.removeClass("is-error");
     feedbackEl.addClass("is-success");
     feedbackEl.setText(
-      totalMistakes === 0 ? "\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0432\u0435\u0440\u043D\u043E! \u0411\u0435\u0437 \u043E\u0448\u0438\u0431\u043E\u043A." : `\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0432\u0435\u0440\u043D\u043E! \u041E\u0448\u0438\u0431\u043E\u043A: ${totalMistakes}.`
+      totalMistakes === 0 ? t("feedback.doneNoMistakes") : t("feedback.doneMistakes", { count: totalMistakes })
     );
     actionsEl.empty();
-    const againButton = actionsEl.createEl("button", { text: "\u0415\u0449\u0451 \u0440\u0430\u0437" });
+    const againButton = actionsEl.createEl("button", { text: t("button.again") });
     againButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId) return;
       this.restart(ctx);
     });
-    const nextButton = actionsEl.createEl("button", { cls: "mod-cta", text: "\u0414\u0430\u043B\u044C\u0448\u0435" });
+    const nextButton = actionsEl.createEl("button", { cls: "mod-cta", text: t("button.next") });
     nextButton.addEventListener("click", () => this.goNext());
     nextButton.focus();
   }
@@ -3331,7 +3539,7 @@ var PracticeModal = class extends import_obsidian2.Modal {
     this.busy = true;
     const { feedbackEl, actionsEl } = ctx.refs;
     feedbackEl.removeClass("is-error", "is-success");
-    feedbackEl.setText("\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E, \u043A\u0430\u043A \u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u2026");
+    feedbackEl.setText(t("feedback.showingCharacter"));
     actionsEl.querySelectorAll("button").forEach((button) => {
       button.disabled = true;
     });
@@ -3371,20 +3579,20 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const box = writerWrapEl.createDiv({ cls: "obsidianzi-error" });
     box.createDiv({
       cls: "obsidianzi-error-title",
-      text: `\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C \u0448\u0442\u0440\u0438\u0445\u0438 \u0434\u043B\u044F \xAB${ctx.entry.char}\xBB`
+      text: t("error.title", { char: ctx.entry.char })
     });
     box.createDiv({
       cls: "obsidianzi-error-text",
-      text: "\u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043A \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0443 \u0438 \u043F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0435\u0449\u0451 \u0440\u0430\u0437. \u041B\u0438\u0431\u043E \u043F\u0435\u0440\u0435\u0441\u043E\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u043B\u0430\u0433\u0438\u043D, \u0447\u0442\u043E\u0431\u044B \u0432\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435 \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0432 \u043E\u0444\u043B\u0430\u0439\u043D-\u043D\u0430\u0431\u043E\u0440."
+      text: t("error.text")
     });
-    feedbackEl.setText("\u0411\u0435\u0437 \u0434\u0430\u043D\u043D\u044B\u0445 \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u044D\u0442\u043E\u0433\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u0430.");
+    feedbackEl.setText(t("error.feedback"));
     actionsEl.empty();
-    const retryButton = actionsEl.createEl("button", { cls: "mod-cta", text: "\u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u044C" });
+    const retryButton = actionsEl.createEl("button", { cls: "mod-cta", text: t("button.retry") });
     retryButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId) return;
       void this.renderCurrent(ctx.entry);
     });
-    const skipButton = actionsEl.createEl("button", { text: "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C" });
+    const skipButton = actionsEl.createEl("button", { text: t("button.skip") });
     skipButton.addEventListener("click", () => {
       if (ctx.renderId !== this.renderId) return;
       this.skipCurrent(ctx);
@@ -3399,12 +3607,12 @@ var PracticeModal = class extends import_obsidian2.Modal {
     const root = this.contentEl.createDiv({ cls: "obsidianzi-practice obsidianzi-done" });
     const icon = root.createDiv({ cls: "obsidianzi-done-icon" });
     (0, import_obsidian2.setIcon)(icon, "check-circle");
-    root.createDiv({ cls: "obsidianzi-done-title", text: "\u0413\u043E\u0442\u043E\u0432\u043E!" });
-    const parts = [`\u041D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432: ${this.done}.`];
-    if (this.skipped > 0) parts.push(`\u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E: ${this.skipped}.`);
-    if (this.mistakes > 0) parts.push(`\u0412\u0441\u0435\u0433\u043E \u043E\u0448\u0438\u0431\u043E\u043A: ${this.mistakes}.`);
+    root.createDiv({ cls: "obsidianzi-done-title", text: t("done.title") });
+    const parts = [t("done.written", { count: this.done })];
+    if (this.skipped > 0) parts.push(t("done.skipped", { count: this.skipped }));
+    if (this.mistakes > 0) parts.push(t("done.mistakes", { count: this.mistakes }));
     root.createDiv({ cls: "obsidianzi-done-text", text: parts.join(" ") });
-    const closeButton = root.createEl("button", { cls: "mod-cta", text: "\u0417\u0430\u043A\u0440\u044B\u0442\u044C" });
+    const closeButton = root.createEl("button", { cls: "mod-cta", text: t("close") });
     closeButton.addEventListener("click", () => this.close());
     closeButton.focus();
   }
@@ -3422,7 +3630,7 @@ var ConfirmModal = class extends import_obsidian2.Modal {
     this.titleEl.setText(this.heading);
     this.contentEl.createEl("p", { text: this.message });
     const actions = this.contentEl.createDiv({ cls: "obsidianzi-confirm-actions" });
-    const cancel = actions.createEl("button", { text: "\u041E\u0442\u043C\u0435\u043D\u0430" });
+    const cancel = actions.createEl("button", { text: t("cancel") });
     cancel.addEventListener("click", () => this.close());
     const confirm = actions.createEl("button", {
       cls: "mod-warning",
@@ -3449,56 +3657,51 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
     containerEl.empty();
     containerEl.addClass("obsidianzi-settings");
     this.summaryEl = null;
-    new import_obsidian3.Setting(containerEl).setName("\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430").setHeading();
-    new import_obsidian3.Setting(containerEl).setName("\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0438\u043B\u0438 \u043F\u0430\u043F\u043A\u0430 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438").setDesc(
-      "\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \xAB\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439/\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438\xBB \u0438\u043B\u0438 \u043F\u0440\u043E\u0441\u0442\u043E \xAB\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439\xBB. \u041C\u043E\u0436\u043D\u043E \u0443\u043A\u0430\u0437\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443 \u2014 \u0442\u043E\u0433\u0434\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0438\u0449\u0443\u0442\u0441\u044F \u0432\u043E \u0432\u0441\u0435\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u0432\u043D\u0443\u0442\u0440\u0438 \u043D\u0435\u0451. \u041F\u0443\u0441\u0442\u043E \u2014 \u0432\u043E \u0432\u0441\u0451\u043C \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435."
-    ).addText(
-      (text) => text.setPlaceholder("\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439/\u041A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0435 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438").setValue(this.plugin.settings.source).onChange(async (value) => {
+    new import_obsidian3.Setting(containerEl).setName(t("settings.language")).setDesc(t("settings.language.desc")).addDropdown(
+      (dropdown) => dropdown.addOption("auto", t("settings.auto")).addOption("ru", t("settings.ru")).addOption("en", t("settings.en")).setValue(this.plugin.settings.language).onChange(async (value) => {
+        this.plugin.settings.language = value;
+        await this.plugin.saveSettings();
+        this.display();
+      })
+    );
+    new import_obsidian3.Setting(containerEl).setName(t("settings.training")).setHeading();
+    new import_obsidian3.Setting(containerEl).setName(t("settings.source")).setDesc(t("settings.source.desc")).addText(
+      (text) => text.setPlaceholder(t("settings.source.placeholder")).setValue(this.plugin.settings.source).onChange(async (value) => {
         this.plugin.settings.source = normalizeFolder(value);
         await this.plugin.saveSettings();
         this.scheduleStatsRefresh();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName("\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0437\u0430 \u0441\u0435\u0441\u0441\u0438\u044E").setDesc(
-      "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0437\u0430 \u043E\u0434\u0438\u043D \u0437\u0430\u043F\u0443\u0441\u043A. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435 \u043D\u0435 \u0437\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F: \u0432\u043C\u0435\u0441\u0442\u043E \u043D\u0438\u0445 \u043F\u043B\u0430\u0433\u0438\u043D \u0441\u0440\u0430\u0437\u0443 \u0434\u0430\u0451\u0442 \u0434\u0440\u0443\u0433\u0438\u0435, \u043F\u043E\u043A\u0430 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u043D\u0443\u0436\u043D\u043E\u0435 \u043A\u043E\u043B\u0438\u0447\u0435\u0441\u0442\u0432\u043E. 0 \u2014 \u0432\u0441\u0435 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430. \u041F\u043E\u0440\u044F\u0434\u043E\u043A \u0441\u043B\u043E\u0432 \u0438 \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u044B\u0445 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u044B\u0439 (\u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u043E\u0432\u044B\u0435 \u0438 \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0435, \u0437\u0430\u0442\u0435\u043C \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u0435), \u0430 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u043E\u0434\u043D\u043E\u0433\u043E \u0441\u043B\u043E\u0432\u0430 \u0438\u0434\u0443\u0442 \u043F\u043E\u0434\u0440\u044F\u0434 \u0441\u043B\u0435\u0432\u0430 \u043D\u0430\u043F\u0440\u0430\u0432\u043E."
-    ).addSlider(
+    new import_obsidian3.Setting(containerEl).setName(t("settings.sessionSize")).setDesc(t("settings.sessionSize.desc")).addSlider(
       (slider) => slider.setLimits(0, 100, 1).setValue(this.plugin.settings.sessionSize).setDynamicTooltip().onChange(async (value) => {
         this.plugin.settings.sessionSize = value;
         await this.plugin.saveSettings();
       })
     );
     const scratch = this.plugin.settings.practiceMode === "scratch";
-    new import_obsidian3.Setting(containerEl).setName("\u0420\u0435\u0436\u0438\u043C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438").setDesc(
-      "\xAB\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443\xBB \u2014 \u043E\u0431\u044B\u0447\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0432\u0438\u0434\u0435\u043D \u0431\u043B\u0435\u0434\u043D\u044B\u0439 \u043A\u043E\u043D\u0442\u0443\u0440, \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u0448\u0442\u0440\u0438\u0445\u043E\u0432 \u0438 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 \u043E\u0448\u0438\u0431\u043E\u043A. \xAB\u0421 \u043D\u0443\u043B\u044F\xBB \u2014 \u0441\u043B\u043E\u0436\u043D\u044B\u0439 \u0440\u0435\u0436\u0438\u043C: \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u0430 \u0438 \u043F\u0438\u043D\u044C\u0438\u043D\u044C/\u043F\u0435\u0440\u0435\u0432\u043E\u0434, \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0443\u0436\u043D\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438, \u0431\u0435\u0437 \u043A\u043E\u043D\u0442\u0443\u0440\u0430 \u0438 \u043F\u043E\u0440\u044F\u0434\u043A\u0430 \u0448\u0442\u0440\u0438\u0445\u043E\u0432; \u043F\u043E\u0441\u043B\u0435 \u0437\u0430\u0434\u0430\u043D\u043D\u043E\u0433\u043E \u0447\u0438\u0441\u043B\u0430 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0443\u0436\u043D\u044B\u0439 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F."
-    ).addDropdown(
-      (dropdown) => dropdown.addOption("guided", "\u041F\u043E \u043A\u043E\u043D\u0442\u0443\u0440\u0443").addOption("scratch", "\u0421 \u043D\u0443\u043B\u044F (\u0441\u043B\u043E\u0436\u043D\u044B\u0439)").setValue(this.plugin.settings.practiceMode).onChange(async (value) => {
+    new import_obsidian3.Setting(containerEl).setName(t("settings.mode")).setDesc(t("settings.mode.desc")).addDropdown(
+      (dropdown) => dropdown.addOption("guided", t("settings.mode.guided")).addOption("scratch", t("settings.mode.scratch")).setValue(this.plugin.settings.practiceMode).onChange(async (value) => {
         this.plugin.settings.practiceMode = value === "scratch" ? "scratch" : "guided";
         await this.plugin.saveSettings();
         this.display();
       })
     );
     if (scratch) {
-      new import_obsidian3.Setting(containerEl).setName("\u0427\u0442\u043E \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u0432 \u0441\u043B\u043E\u0436\u043D\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435").setDesc(
-        "\u0427\u0442\u043E \u0432\u0438\u0434\u043D\u043E \u043D\u0430\u0434 \u043A\u043B\u0435\u0442\u043E\u0447\u043A\u043E\u0439 \u0434\u043E \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u044F: \u043F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043D\u0430 \u0440\u0443\u0441\u0441\u043A\u0438\u0439 \u0438\u043B\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0438\u043D\u044C\u0438\u043D\u044C. \u0421\u043B\u043E\u0432\u043E, \u043F\u0440\u0438\u043C\u0435\u0440 \u0438 \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u044B\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u043F\u043E\u0441\u043B\u0435 \u0442\u043E\u0433\u043E, \u043A\u0430\u043A \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u043D\u0430\u043F\u0438\u0441\u0430\u043D \u0432\u0435\u0440\u043D\u043E."
-      ).addDropdown(
-        (dropdown) => dropdown.addOption("pinyin-translation", "\u041F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434").addOption("pinyin-only", "\u0422\u043E\u043B\u044C\u043A\u043E \u043F\u0438\u043D\u044C\u0438\u043D\u044C").setValue(this.plugin.settings.scratchPrompt).onChange(async (value) => {
+      new import_obsidian3.Setting(containerEl).setName(t("settings.scratchPrompt")).setDesc(t("settings.scratchPrompt.desc")).addDropdown(
+        (dropdown) => dropdown.addOption("pinyin-translation", t("settings.scratchPrompt.pinyinTranslation")).addOption("pinyin-only", t("settings.scratchPrompt.pinyinOnly")).setValue(this.plugin.settings.scratchPrompt).onChange(async (value) => {
           this.plugin.settings.scratchPrompt = value === "pinyin-only" ? "pinyin-only" : "pinyin-translation";
           await this.plugin.saveSettings();
         })
       );
     }
-    const outlineSetting = new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043A\u043E\u043D\u0442\u0443\u0440 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u0430").setDesc(
-      "\u0411\u043B\u0435\u0434\u043D\u044B\u0439 \u0441\u0438\u043B\u0443\u044D\u0442 \u043F\u043E\u043C\u043E\u0433\u0430\u0435\u0442 \u0432\u0441\u043F\u043E\u043C\u043D\u0438\u0442\u044C \u0444\u043E\u0440\u043C\u0443. \u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043F\u0438\u0441\u0430\u0442\u044C \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E \u043F\u043E \u043F\u0430\u043C\u044F\u0442\u0438."
-    ).addToggle(
+    const outlineSetting = new import_obsidian3.Setting(containerEl).setName(t("settings.outline")).setDesc(t("settings.outline.desc")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.showOutline).onChange(async (value) => {
         this.plugin.settings.showOutline = value;
         await this.plugin.saveSettings();
       })
     );
     outlineSetting.settingEl.style.display = scratch ? "none" : "";
-    new import_obsidian3.Setting(containerEl).setName("\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430 \u043F\u043E\u0441\u043B\u0435 N \u043E\u0448\u0438\u0431\u043E\u043A").setDesc(
-      scratch ? "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043E\u0434\u0438\u043D \u0438 \u0442\u043E\u0442 \u0436\u0435 \u0448\u0442\u0440\u0438\u0445 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0435\u0433\u043E (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C." : "\u0427\u0435\u0440\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0438\u0439 \u0448\u0442\u0440\u0438\u0445 (N). 0 \u2014 \u043D\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C."
-    ).addSlider(
+    new import_obsidian3.Setting(containerEl).setName(t("settings.hint")).setDesc(t(scratch ? "settings.hint.descScratch" : "settings.hint.descGuided")).addSlider(
       (slider) => slider.setLimits(0, 15, 1).setValue(
         scratch ? this.plugin.settings.scratchHintAfterMisses : this.plugin.settings.hintAfterMisses
       ).setDynamicTooltip().onChange(async (value) => {
@@ -3510,41 +3713,29 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName("\u0421\u0438\u043D\u0442\u0430\u043A\u0441\u0438\u0441").setHeading();
+    new import_obsidian3.Setting(containerEl).setName(t("settings.syntax")).setHeading();
     const syntax = containerEl.createDiv({ cls: "obsidianzi-syntax" });
-    syntax.createEl("p", {
-      text: "\u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0430 \u2014 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0438\u043B\u0438 \u0441\u043B\u043E\u0432\u043E \u0441\u043B\u0435\u0432\u0430, \u043F\u0438\u043D\u044C\u0438\u043D\u044C, \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u0438 \u043F\u0440\u0438\u043C\u0435\u0440 \u0441\u043F\u0440\u0430\u0432\u0430:"
-    });
-    syntax.createEl("pre", {
-      text: "\u96F6:::l\xEDng, \u043D\u043E\u043B\u044C:::\u6211\u6709\u96F6\u5757\u94B1\u3002W\u01D2 y\u01D2u l\xEDng ku\xE0i qi\xE1n. \u2014 \u0423 \u043C\u0435\u043D\u044F \u043D\u043E\u043B\u044C \u044E\u0430\u043D\u0435\u0439.\n\u6211\u4EEC:::w\u01D2men, \u043C\u044B:::\u6211\u4EEC\u662F\u4E2D\u56FD\u4EBA\u3002W\u01D2men sh\xEC Zh\u014Dnggu\xF3 r\xE9n. \u2014 \u041C\u044B \u043A\u0438\u0442\u0430\u0439\u0446\u044B."
-    });
-    syntax.createEl("p", {
-      text: "\u041F\u0438\u043D\u044C\u0438\u043D\u044C \u0438 \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u043C\u043E\u0436\u043D\u043E \u0440\u0430\u0437\u0434\u0435\u043B\u0438\u0442\u044C \u0437\u0430\u043F\u044F\u0442\u043E\u0439, \u0441\u043A\u043E\u0431\u043A\u0430\u043C\u0438, \u0442\u0438\u0440\u0435 \u0438\u043B\u0438 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C \u043F\u043E\u043B\u0435\u043C:"
-    });
-    syntax.createEl("pre", {
-      text: "\u6211:::w\u01D2, \u044F\n\u6211:::w\u01D2 (\u044F)\n\u6211:::w\u01D2 \u2014 \u044F\n\u6211::w\u01D2::\u044F"
-    });
-    syntax.createEl("p", {
-      text: "\u041F\u043B\u0430\u0433\u0438\u043D \u0442\u0440\u0435\u043D\u0438\u0440\u0443\u0435\u0442 \u043A\u0430\u0436\u0434\u044B\u0439 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444 \u0438\u0437 \u043B\u0435\u0432\u043E\u0439 \u0447\u0430\u0441\u0442\u0438: \u0438\u0437 \xAB\u6211\u4EEC\xBB \u0432 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u043F\u043E\u043F\u0430\u0434\u0443\u0442 \u6211 \u0438 \u4EEC."
-    });
-    new import_obsidian3.Setting(containerEl).setName("\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441").setHeading();
+    syntax.createEl("p", { text: t("settings.syntax.1") });
+    syntax.createEl("pre", { text: t("settings.syntax.example1") });
+    syntax.createEl("p", { text: t("settings.syntax.2") });
+    syntax.createEl("pre", { text: t("settings.syntax.example2") });
+    syntax.createEl("p", { text: t("settings.syntax.3") });
+    new import_obsidian3.Setting(containerEl).setName(t("settings.progress")).setHeading();
     this.summaryEl = containerEl.createEl("p", {
       cls: "obsidianzi-settings-summary",
-      text: "\u0421\u0447\u0438\u0442\u0430\u044E \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B\u2026"
+      text: t("settings.summaryLoading")
     });
     this.scheduleStatsRefresh(0);
-    new import_obsidian3.Setting(containerEl).setName("\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441").setDesc(
-      "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0443 \u043D\u0430\u043F\u0438\u0441\u0430\u043D\u0438\u044F \u0438 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u044F. \u0421\u0430\u043C\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u043E\u0441\u0442\u0430\u043D\u0443\u0442\u0441\u044F."
-    ).addButton(
-      (button) => button.setButtonText("\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C").setWarning().onClick(() => {
+    new import_obsidian3.Setting(containerEl).setName(t("settings.reset")).setDesc(t("settings.reset.desc")).addButton(
+      (button) => button.setButtonText(t("settings.reset.button")).setWarning().onClick(() => {
         new ConfirmModal(
           this.app,
-          "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441?",
-          "\u0412\u0441\u044F \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430 \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043E\u043A \u0431\u0443\u0434\u0435\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0430. \u041A\u0430\u0440\u0442\u043E\u0447\u043A\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u043D\u0435 \u0438\u0437\u043C\u0435\u043D\u044F\u0442\u0441\u044F.",
-          "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C",
+          t("settings.resetConfirm.title"),
+          t("settings.resetConfirm.message"),
+          t("settings.resetConfirm.confirm"),
           async () => {
             await this.plugin.resetProgress();
-            new import_obsidian3.Notice("\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0441\u0431\u0440\u043E\u0448\u0435\u043D.");
+            new import_obsidian3.Notice(t("notice.progressReset"));
             this.display();
           }
         ).open();
@@ -3571,12 +3762,12 @@ var ObsidianziSettingTab = class extends import_obsidian3.PluginSettingTab {
     const stats = await this.plugin.getSourceStats();
     if (!target.isConnected || target !== this.summaryEl) return;
     if (!stats.found) {
-      target.setText("\u0418\u0441\u0442\u043E\u0447\u043D\u0438\u043A \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0443\u0442\u044C \u043A \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u0438\u043B\u0438 \u043F\u0430\u043F\u043A\u0435 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438.");
+      target.setText(t("settings.summaryNotFound"));
     } else if (stats.total === 0) {
-      target.setText("\u0412 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A.");
+      target.setText(t("settings.summaryEmpty"));
     } else {
       target.setText(
-        `\u0418\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0432 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435: ${stats.total}. \u0418\u0437\u0443\u0447\u0435\u043D\u043E (\u043D\u0430\u043F\u0438\u0441\u0430\u043D\u043E \u0445\u043E\u0442\u044F \u0431\u044B \u0440\u0430\u0437): ${stats.learned}.`
+        t("settings.summary", { total: stats.total, learned: stats.learned })
       );
     }
   }
@@ -3592,21 +3783,22 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
   async onload() {
     var _a;
     await this.loadPluginData();
+    setLanguage(this.settings.language);
     this.charData = new CharDataStore(
       this.app.vault.adapter,
       (_a = this.manifest.dir) != null ? _a : ".obsidian/plugins/obsidianzi"
     );
-    this.addRibbonIcon("pencil", "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u0438\u0441\u044C\u043C\u0430 (\u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439)", () => {
+    this.addRibbonIcon("pencil", t("ribbon"), () => {
       void this.startPractice();
     });
     this.addCommand({
       id: "start-practice",
-      name: "\u041D\u0430\u0447\u0430\u0442\u044C \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0443 \u043F\u0438\u0441\u044C\u043C\u0430",
+      name: t("cmd.start"),
       callback: () => void this.startPractice()
     });
     this.addCommand({
       id: "practice-current-note",
-      name: "\u0422\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u044B \u0438\u0437 \u0442\u0435\u043A\u0443\u0449\u0435\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0438",
+      name: t("cmd.currentNote"),
       callback: () => void this.practiceCurrentNote()
     });
     this.addSettingTab(new ObsidianziSettingTab(this.app, this));
@@ -3640,6 +3832,7 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
   }
   async saveSettings() {
     this.settings = normalizeSettings(this.settings);
+    setLanguage(this.settings.language);
     await this.savePluginData();
   }
   // ——— прогресс ———
@@ -3799,18 +3992,18 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
       chars = await this.loadSource(source);
     } catch (error) {
       console.error("Obsidianzi: \u043E\u0448\u0438\u0431\u043A\u0430 \u0447\u0442\u0435\u043D\u0438\u044F \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0430", error);
-      new import_obsidian4.Notice("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438. \u041F\u043E\u0434\u0440\u043E\u0431\u043D\u043E\u0441\u0442\u0438 \u0432 \u043A\u043E\u043D\u0441\u043E\u043B\u0438.");
+      new import_obsidian4.Notice(t("notice.readError"));
       return;
     }
     if (chars.length === 0) {
       new import_obsidian4.Notice(
-        source ? `\u0412 \u0438\u0441\u0442\u043E\u0447\u043D\u0438\u043A\u0435 \xAB${source}\xBB \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A. \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0443\u0442\u044C \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 Obsidianzi.` : "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0445 \u043A\u0430\u0440\u0442\u043E\u0447\u0435\u043A."
+        source ? t("notice.noCardsSource", { source }) : t("notice.noCardsVault")
       );
       return;
     }
     const queue = this.buildQueue(chars);
     if (queue.length === 0) {
-      new import_obsidian4.Notice("\u041D\u0435\u0442 \u0438\u0435\u0440\u043E\u0433\u043B\u0438\u0444\u043E\u0432 \u0434\u043B\u044F \u0442\u0440\u0435\u043D\u0438\u0440\u043E\u0432\u043A\u0438.");
+      new import_obsidian4.Notice(t("notice.noChars"));
       return;
     }
     new PracticeModal(this.app, this, queue).open();
@@ -3818,7 +4011,7 @@ var ObsidianziPlugin = class extends import_obsidian4.Plugin {
   async practiceCurrentNote() {
     const file = this.app.workspace.getActiveFile();
     if (!file || file.extension !== "md") {
-      new import_obsidian4.Notice("\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0441 \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u043C\u0438 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438.");
+      new import_obsidian4.Notice(t("notice.openNote"));
       return;
     }
     await this.startPractice(file.path);

@@ -1,9 +1,9 @@
 {
   "id": "obsidianzi",
   "name": "Obsidianzi",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "minAppVersion": "1.6.0",
-  "description": "Тренажёр письма по китайским иероглифам: порядок штрихов и проверка написания (Hanzi Writer).",
+  "description": "Тренажёр письма по китайским иероглифам: порядок штрихов и проверка написания (Hanzi Writer) / Chinese handwriting trainer with stroke order and stroke checking (Hanzi Writer).",
   "author": "stepa",
   "authorUrl": "",
   "isDesktopOnly": false

@@ -23,6 +23,7 @@ ninjagraph2/obsidianzi
 - Подсказка после ошибок: в обычном режиме подсвечивается следующий штрих, в сложном — нужный штрих после заданного числа неудачных попыток (порог настраивается).
 - В пиньине подсвечивается слог, относящийся к тренируемому иероглифу: например, в `lǎoshī` для 老 — `lǎo`, для 师 — `shī`.
 - Два режима тренировки: **по контуру** (обычный, с подсказками) и **с нуля** (сложный — пустая клеточка и письмо по памяти).
+- Два языка интерфейса: русский и английский. По умолчанию берётся язык Obsidian, в настройках можно выбрать вручную; если язык не поддерживается, используется английский.
 - Иероглифы в сессии идут вразнобой: порядок слов и одиночных иероглифов каждый раз случайный, а иероглифы внутри одного слова — подряд слева направо (например, «老师»: сначала 老 `lǎo`, потом 师 `shī`; «高兴»: сначала 高 `gāo`, потом 兴 `xìng`).
 - При пропуске иероглифа быстро показывается, как он пишется, и только потом даётся следующий.
 - Слова из заметки автоматически разбираются на отдельные иероглифы: из «我们» в тренировку попадут 我 и 们.
@@ -76,6 +77,7 @@ ninjagraph2/obsidianzi
 - **Что показывать в сложном режиме** — «Пиньинь и перевод» или «Только пиньинь».
 - **Показывать контур иероглифа** — бледный силуэт для подсказки формы (в обычном режиме).
 - **Подсказка после N ошибок** — через сколько неверных попыток подсветить штрих (в обычном режиме по умолчанию 2, в сложном — 5; диапазон 0–15); `0` — выключить.
+- **Язык интерфейса** — русский или английский; по умолчанию как в Obsidian, с английским запасным вариантом.
 - **Сбросить прогресс** — очистить статистику тренировок.
 
 ## Офлайн-данные штрихов
@@ -113,5 +115,35 @@ npm run check:ui
 ```
 
 ## Лицензия
+
+MIT
+
+## English
+
+Obsidianzi is a handwriting trainer for Chinese characters inside Obsidian. It
+takes words from your card notes, shows the translation, pinyin and example, and
+you write the character with a mouse, finger or stylus. Every stroke is checked
+automatically — direction and order must match.
+
+It complements [Obsidianki](https://github.com/ninjagraph2/obsidianki):
+Obsidianki handles spaced repetition, Obsidianzi practises handwriting on the
+same notes.
+
+- **Stroke checking** powered by [Hanzi Writer](https://hanziwriter.org), with
+  stroke-order animation and hints after mistakes.
+- **Two modes:** guided (outline and hints) and from scratch (blank grid,
+  writing from memory, optional pinyin/translation prompt).
+- **Smart session order:** words and single characters are shuffled, new and
+  skipped ones come first, and characters of one word go left to right.
+- **Bilingual interface:** Russian and English, following the Obsidian language
+  by default with a manual override and English as the fallback.
+- **Offline stroke data** for the characters in your vault; new characters are
+  downloaded and cached.
+
+Install with [BRAT](https://github.com/TfTHacker/obsidian42-brat): **Add Beta
+Plugin** → `ninjagraph2/obsidianzi`, then enable **Obsidianzi** in Settings →
+Community plugins.
+
+## License
 
 MIT
